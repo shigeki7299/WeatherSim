@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@android:color/transparent">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingLeft="10dp"
+        android:paddingRight="6dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/txt_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:gravity="center"
+            android:paddingLeft="48dp"
+            android:paddingRight="48dp"
+            android:text="@string/panel_title"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_play"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentRight="true"
+            android:layout_centerVertical="true"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/play"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_play" />
+    </RelativeLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:background="@android:color/transparent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:background="@android:color/transparent">
+
+            <CheckBox
+                android:id="@+id/cb_enable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/enable_sim"
+                android:textColor="#FF66CCFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/enable_help"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/scenario_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <Spinner
+                android:id="@+id/sp_scenario"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="8dp"
+                android:minHeight="40dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/speed_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/speed_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/overlay_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <CheckBox
+                android:id="@+id/cb_cells"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/show_cells"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <CheckBox
+                android:id="@+id/cb_wind"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/show_wind"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/params_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/custom_help"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:id="@+id/txt_temp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/temp_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_temp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="60"
+                android:progress="42"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@+id/txt_wind"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/wind_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_wind"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="40"
+                android:progress="3"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@+id/txt_wind_dir"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/wind_dir_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_wind_dir"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="360"
+                android:progress="270"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@+id/txt_vis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/vis_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_vis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="200"
+                android:progress="200"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@+id/txt_precip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/precip_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_precip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="50"
+                android:progress="0"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF" />
+
+            <TextView
+                android:id="@+id/txt_cloud"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cloud_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp" />
+
+            <SeekBar
+                android:id="@+id/seek_cloud"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:progress="10"
+                android:progressTint="#FF1E78DC"
+                android:thumbTint="#FFFFFFFF"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/obs_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txt_obs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#FFFFE082"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/metar_label"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txt_metar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#FFB2FFB2"
+                android:textSize="12sp"
+                android:typeface="monospace" />
+
+            <TextView
+                android:id="@+id/txt_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/status_off"
+                android:textColor="#FFFFCC66"
+                android:textSize="12sp"
+                android:layout_marginBottom="6dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/source_note"
+                android:textColor="#99FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

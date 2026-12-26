@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<app_info>
+    <app_name value="@string/app_name"/>
+    <description value="@string/app_desc"/>
+    <icon value="@drawable/ic_launcher"/>
+</app_info>

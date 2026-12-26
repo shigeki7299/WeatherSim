@@ -1,0 +1,11 @@
+## This file must *NOT* be checked into Version Control Systems,
+# as it contains information specific to your local configuration.
+sdk.dir=C\:\\android\\Sdk
+takDebugKeyFile=../keystore/weathersim.keystore
+takDebugKeyAlias=weathersim
+takDebugKeyFilePassword=CHANGE_ME
+takDebugKeyPassword=CHANGE_ME
+takReleaseKeyFile=../keystore/weathersim.keystore
+takReleaseKeyAlias=weathersim
+takReleaseKeyFilePassword=CHANGE_ME
+takReleaseKeyPassword=CHANGE_ME

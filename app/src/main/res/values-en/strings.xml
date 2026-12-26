@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WeatherSim</string>
+    <string name="app_desc">Simulates training weather on the ATAK map.</string>
+    <string name="panel_title">WeatherSim</string>
+    <string name="enable_sim">Weather simulation</string>
+    <string name="enable_help">When on, simulated weather is drawn over the visible map. Live observations are not used.</string>
+    <string name="scenario_label">Scenario</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="speed_label">Time scale</string>
+    <string name="overlay_label">Map overlay</string>
+    <string name="show_cells">Precipitation cells</string>
+    <string name="show_wind">Wind arrows</string>
+    <string name="params_label">Parameters</string>
+    <string name="temp_label">Temperature</string>
+    <string name="wind_label">Wind speed</string>
+    <string name="wind_dir_label">Wind direction</string>
+    <string name="vis_label">Visibility</string>
+    <string name="precip_label">Precipitation</string>
+    <string name="cloud_label">Cloud cover</string>
+    <string name="custom_help">Moving a slider switches the scenario to Custom.</string>
+    <string name="obs_label">Simulated observation at map center</string>
+    <string name="metar_label">Simulated METAR</string>
+    <string name="status_off">Weather simulation is off</string>
+    <string name="status_on">Showing simulated weather</string>
+    <string name="status_paused">Simulated weather is paused</string>
+    <string name="source_note">Values are for training only. They are not real weather reports.</string>
+    <string name="scenario_clear">Clear</string>
+    <string name="scenario_cloudy">Cloudy</string>
+    <string name="scenario_rain">Rain</string>
+    <string name="scenario_heavy_rain">Heavy rain</string>
+    <string name="scenario_fog">Fog</string>
+    <string name="scenario_snow">Snow</string>
+    <string name="scenario_storm">Storm</string>
+    <string name="scenario_custom">Custom</string>
+    <string name="cond_clear">Clear</string>
+    <string name="cond_cloudy">Cloudy</string>
+    <string name="cond_rain">Rain</string>
+    <string name="cond_heavy_rain">Heavy rain</string>
+    <string name="cond_fog">Fog</string>
+    <string name="cond_snow">Snow</string>
+    <string name="cond_storm">Storm</string>
+</resources>
