@@ -1,15 +1,44 @@
+# Security & Credentials
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.pk8
+*.x509.pem
+.env
+.env.*
+local.properties
+secrets.json
+credentials.json
+keystore/
+
+# IDE / Editor files
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# Build outputs & artifacts
 .gradle/
 **/build/
-.idea/
-local.properties
-*.iml
+build/
+bin/
+out/
+gen/
 captures/
 .externalNativeBuild/
 .cxx/
-keystore/
-*.keystore
-*.jks
+*.apk
+*.aar
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.class
 *.log
+
+# OS temporary files
 .DS_Store
 Thumbs.db
+desktop.ini
 *.lnk
