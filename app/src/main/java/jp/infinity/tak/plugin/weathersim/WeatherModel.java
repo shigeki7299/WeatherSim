@@ -166,43 +166,38 @@ public final class WeatherModel {
     }
 
     public static int cellColor(WeatherSample sample) {
-        int alpha;
         int rgb;
         switch (sample.condition) {
             case STORM:
                 rgb = 0xC62828;
-                alpha = 150;
                 break;
             case HEAVY_RAIN:
                 rgb = 0x1565C0;
-                alpha = 140;
                 break;
             case RAIN:
                 rgb = 0x1E88E5;
-                alpha = 110;
                 break;
             case SNOW:
                 rgb = 0xE3F2FD;
-                alpha = 130;
                 break;
             case FOG:
                 rgb = 0xB0BEC5;
-                alpha = 120;
                 break;
             case CLOUDY:
                 rgb = 0x78909C;
-                alpha = 70;
                 break;
             case CLEAR:
             default:
                 rgb = 0x81D4FA;
-                alpha = 28;
                 break;
         }
-        if (sample.precipMmH > 0.2) {
-            alpha = Math.min(170, alpha + (int) Math.round(sample.precipMmH * 2.0));
-        }
-        return (alpha << 24) | rgb;
+        return (0x80 << 24) | rgb;
+    }
+
+    public static WeatherSample.Condition classifyObservation(double temp, double vis,
+                                                             double precip, double cloud,
+                                                             double wind) {
+        return classify(Scenario.CUSTOM, temp, vis, precip, cloud, wind);
     }
 
     private static WeatherSample.Condition classify(Scenario scenario, double temp,

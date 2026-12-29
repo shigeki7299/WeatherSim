@@ -16,13 +16,18 @@ public class WeatherSimPlugin implements MapComponent {
 
     private WeatherSimDropDown receiver;
     private WeatherEngine engine;
+    private DaylightEngine daylight;
 
     @Override
     public void onCreate(Context context, Intent intent, MapView mapView) {
         PluginNativeLoader.init(context);
-        engine = new WeatherEngine(mapView, context);
-        receiver = new WeatherSimDropDown(mapView, context, engine);
+        SkyCastRasterLayer.registerGl();
+        WindArrowLayer.registerGl();
+        daylight = new DaylightEngine(mapView, context);
+        engine = new WeatherEngine(mapView, context, daylight);
+        receiver = new WeatherSimDropDown(mapView, context, engine, daylight);
         engine.start();
+        daylight.start();
         AtakBroadcast.DocumentedIntentFilter filter = new AtakBroadcast.DocumentedIntentFilter();
         filter.addAction(WeatherSimDropDown.SHOW);
         AtakBroadcast.getInstance().registerReceiver(receiver, filter);
@@ -30,6 +35,10 @@ public class WeatherSimPlugin implements MapComponent {
 
     @Override
     public void onDestroy(Context context, MapView mapView) {
+        if (daylight != null) {
+            daylight.stop();
+            daylight = null;
+        }
         if (engine != null) {
             engine.stop();
             engine = null;

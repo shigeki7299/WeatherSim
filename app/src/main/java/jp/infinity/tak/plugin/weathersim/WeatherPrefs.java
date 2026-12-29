@@ -8,6 +8,8 @@ public final class WeatherPrefs {
     private static final String NAME = "weathersim";
 
     private static final String KEY_ENABLED = "enabled";
+    private static final String KEY_SIMULATION = "simulation";
+    private static final String KEY_LOADED = "loaded_data";
     private static final String KEY_PLAYING = "playing";
     private static final String KEY_SPEED = "speed";
     private static final String KEY_CELLS = "cells";
@@ -19,6 +21,16 @@ public final class WeatherPrefs {
     private static final String KEY_VIS = "vis";
     private static final String KEY_PRECIP = "precip";
     private static final String KEY_CLOUD = "cloud";
+    private static final String KEY_DAYLIGHT = "daylight";
+    private static final String KEY_ON_TIME = "on_time";
+    private static final String KEY_YEAR = "year";
+    private static final String KEY_MONTH = "month";
+    private static final String KEY_DAY = "day";
+    private static final String KEY_MINUTES = "minutes";
+
+    public static final int TIME_START_MIN = 4 * 60;
+    public static final int TIME_END_MIN = 22 * 60;
+    public static final int TIME_STEP_MIN = 10;
 
     public static final int[] SPEEDS = {1, 4, 16, 60};
 
@@ -30,6 +42,14 @@ public final class WeatherPrefs {
 
     public boolean enabled() {
         return prefs.getBoolean(KEY_ENABLED, false);
+    }
+
+    public boolean simulation() {
+        return prefs.getBoolean(KEY_SIMULATION, false);
+    }
+
+    public boolean loadedData() {
+        return prefs.getBoolean(KEY_LOADED, true);
     }
 
     public boolean playing() {
@@ -52,6 +72,73 @@ public final class WeatherPrefs {
 
     public boolean showWind() {
         return prefs.getBoolean(KEY_WIND, true);
+    }
+
+    public boolean daylight() {
+        return prefs.getBoolean(KEY_DAYLIGHT, false);
+    }
+
+    public boolean onTime() {
+        return prefs.getBoolean(KEY_ON_TIME, false);
+    }
+
+    public void saveOnTime(boolean onTime) {
+        prefs.edit().putBoolean(KEY_ON_TIME, onTime).apply();
+    }
+
+    public void saveDaylight(boolean enabled) {
+        prefs.edit().putBoolean(KEY_DAYLIGHT, enabled).apply();
+    }
+
+    public int year() {
+        return prefs.getInt(KEY_YEAR, today().get(java.util.Calendar.YEAR));
+    }
+
+    public int month() {
+        return prefs.getInt(KEY_MONTH, today().get(java.util.Calendar.MONTH));
+    }
+
+    public int day() {
+        return prefs.getInt(KEY_DAY, today().get(java.util.Calendar.DAY_OF_MONTH));
+    }
+
+    public int minutes() {
+        int stored = prefs.getInt(KEY_MINUTES, defaultMinutes());
+        return snapMinutes(stored);
+    }
+
+    public void saveDateTime(int year, int month, int day, int minutes) {
+        prefs.edit()
+                .putInt(KEY_YEAR, year)
+                .putInt(KEY_MONTH, month)
+                .putInt(KEY_DAY, day)
+                .putInt(KEY_MINUTES, snapMinutes(minutes))
+                .apply();
+    }
+
+    public static int snapMinutes(int minutes) {
+        int clamped = Math.max(TIME_START_MIN, Math.min(TIME_END_MIN, minutes));
+        int offset = clamped - TIME_START_MIN;
+        int snapped = TIME_START_MIN + Math.round(offset / (float) TIME_STEP_MIN) * TIME_STEP_MIN;
+        return Math.max(TIME_START_MIN, Math.min(TIME_END_MIN, snapped));
+    }
+
+    public static int progressOf(int minutes) {
+        return (snapMinutes(minutes) - TIME_START_MIN) / TIME_STEP_MIN;
+    }
+
+    public static int minutesOf(int progress) {
+        return snapMinutes(TIME_START_MIN + progress * TIME_STEP_MIN);
+    }
+
+    private static int defaultMinutes() {
+        java.util.Calendar now = today();
+        return snapMinutes(now.get(java.util.Calendar.HOUR_OF_DAY) * 60
+                + now.get(java.util.Calendar.MINUTE));
+    }
+
+    private static java.util.Calendar today() {
+        return java.util.Calendar.getInstance();
     }
 
     public WeatherModel.Params params() {
@@ -80,10 +167,13 @@ public final class WeatherPrefs {
         }
     }
 
-    public void save(boolean enabled, boolean playing, int speed, boolean cells, boolean wind,
+    public void save(boolean enabled, boolean simulation, boolean loadedData,
+                     boolean playing, int speed, boolean cells, boolean wind,
                      WeatherModel.Params params) {
         prefs.edit()
                 .putBoolean(KEY_ENABLED, enabled)
+                .putBoolean(KEY_SIMULATION, simulation)
+                .putBoolean(KEY_LOADED, loadedData)
                 .putBoolean(KEY_PLAYING, playing)
                 .putInt(KEY_SPEED, speed)
                 .putBoolean(KEY_CELLS, cells)

@@ -49,6 +49,19 @@ public final class MapViewportHelper {
                     && Math.abs(west - other.west) < lonSpan * 0.02
                     && Math.abs(east - other.east) < lonSpan * 0.02;
         }
+
+        public double spanMeters() {
+            double latM = (north - south) * 111320.0;
+            double lonM = (east - west) * 111320.0
+                    * Math.max(0.2, Math.cos(Math.toRadians(centerLat())));
+            return Math.max(latM, lonM);
+        }
+
+        public Bounds padded(double meters) {
+            double dLat = meters / 111320.0;
+            double dLon = meters / (111320.0 * Math.max(0.2, Math.cos(Math.toRadians(centerLat()))));
+            return new Bounds(south - dLat, north + dLat, west - dLon, east + dLon);
+        }
     }
 
     private MapViewportHelper() {}
@@ -60,17 +73,38 @@ public final class MapViewportHelper {
         try {
             int w = mapView.getWidth();
             int h = mapView.getHeight();
+            GeoPoint center = mapView.getCenterPoint() == null ? null : mapView.getCenterPoint().get();
+            double resolution = Double.NaN;
+            try {
+                resolution = mapView.getMapResolution();
+            } catch (Throwable ignored) {
+            }
+            if (center != null && w > 0 && h > 0 && resolution > 0.0 && Double.isFinite(resolution)) {
+                double rotation = Math.toRadians(mapView.getMapRotation());
+                double halfW = resolution * w / 2.0;
+                double halfH = resolution * h / 2.0;
+                double eastM = Math.abs(halfW * Math.cos(rotation)) + Math.abs(halfH * Math.sin(rotation));
+                double northM = Math.abs(halfW * Math.sin(rotation)) + Math.abs(halfH * Math.cos(rotation));
+                double dLat = northM / 111320.0;
+                double dLon = eastM / (111320.0 * Math.max(0.2, Math.cos(Math.toRadians(center.getLatitude()))));
+                Bounds zoomBounds = new Bounds(
+                        center.getLatitude() - dLat,
+                        center.getLatitude() + dLat,
+                        center.getLongitude() - dLon,
+                        center.getLongitude() + dLon);
+                if (zoomBounds.isValid()) {
+                    return zoomBounds;
+                }
+            }
             if (w <= 0 || h <= 0) {
-                GeoPoint c = mapView.getCenterPoint().get();
-                return c != null ? boxAround(c, 0.04, 0.05) : null;
+                return center != null ? boxAround(center, 0.04, 0.05) : null;
             }
             GeoPoint tl = inverse(mapView, 0, 0);
             GeoPoint tr = inverse(mapView, w, 0);
             GeoPoint bl = inverse(mapView, 0, h);
             GeoPoint br = inverse(mapView, w, h);
             if (tl == null || tr == null || bl == null || br == null) {
-                GeoPoint c = mapView.getCenterPoint().get();
-                return c != null ? boxAround(c, 0.04, 0.05) : null;
+                return center != null ? boxAround(center, 0.04, 0.05) : null;
             }
             Bounds bounds = new Bounds(
                     Math.min(Math.min(tl.getLatitude(), tr.getLatitude()),

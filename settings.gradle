@@ -1,2 +1,2 @@
-rootProject.name = 'WeatherSim'
+rootProject.name = 'SkyCast_Sim'
 include ':app'

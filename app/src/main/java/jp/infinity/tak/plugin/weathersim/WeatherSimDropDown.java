@@ -1,5 +1,6 @@
 package jp.infinity.tak.plugin.weathersim;
 
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -18,75 +19,94 @@ import android.widget.TextView;
 import com.atakmap.android.dropdown.DropDown.OnStateListener;
 import com.atakmap.android.dropdown.DropDownReceiver;
 import com.atakmap.android.maps.MapView;
+import com.atakmap.coremap.maps.coords.GeoPoint;
 
+import java.util.Calendar;
 import java.util.Locale;
 
 public class WeatherSimDropDown extends DropDownReceiver
-        implements OnStateListener, WeatherEngine.Listener {
+        implements OnStateListener, WeatherEngine.Listener, DaylightEngine.Listener {
 
     public static final String SHOW = "jp.infinity.tak.plugin.weathersim.SHOW";
     private static final double MENU_WIDTH = 0.46;
-
     private static final WeatherModel.Scenario[] SCENARIOS = WeatherModel.Scenario.values();
 
     private final Context pluginContext;
     private final View mainView;
     private final WeatherEngine engine;
+    private final DaylightEngine daylight;
 
+    private final WeeklyForecastView weeklyForecast;
+    private final ImageButton btnGeopoint;
+    private final TextView btnDate;
+    private final CheckBox cbOnTime;
+    private final TextView txtTime;
+    private final SeekBar seekTime;
+    private final CheckBox cbDaylight;
+    private final View daylightPanel;
+    private final TextView txtSun;
+    private final TextView txtShadow;
+    private final TextView txtDaylightStatus;
     private final CheckBox cbEnable;
+    private final TextView txtPeriod;
+    private final Spinner spScenario;
     private final CheckBox cbCells;
     private final CheckBox cbWind;
-    private final Spinner spScenario;
+    private final CheckBox cbSimulation;
+    private final View simulationControls;
+    private final TextView txtSpeed;
+    private final ImageButton rewindButton;
     private final ImageButton playButton;
+    private final ImageButton forwardButton;
+    private final TextView txtPlayTime;
     private final LinearLayout speedRow;
-    private final SeekBar seekTemp;
-    private final SeekBar seekWind;
-    private final SeekBar seekWindDir;
-    private final SeekBar seekVis;
-    private final SeekBar seekPrecip;
-    private final SeekBar seekCloud;
-    private final TextView txtTemp;
-    private final TextView txtWind;
-    private final TextView txtWindDir;
-    private final TextView txtVis;
-    private final TextView txtPrecip;
-    private final TextView txtCloud;
     private final TextView txtObs;
     private final TextView txtMetar;
     private final TextView txtStatus;
 
     private boolean loading;
 
-    public WeatherSimDropDown(MapView mapView, Context context, WeatherEngine engine) {
+    public WeatherSimDropDown(MapView mapView, Context context, WeatherEngine engine,
+                              DaylightEngine daylight) {
         super(mapView);
         this.pluginContext = context;
         this.engine = engine;
+        this.daylight = daylight;
         mainView = LayoutInflater.from(context).inflate(R.layout.main_layout, null);
         mainView.setFocusableInTouchMode(true);
 
+        weeklyForecast = new WeeklyForecastView(context);
+        ((android.widget.FrameLayout) mainView.findViewById(R.id.weekly_forecast)).addView(weeklyForecast);
+        weeklyForecast.setOnDayClick(this::selectForecastDay);
+        btnGeopoint = mainView.findViewById(R.id.btn_geopoint);
+        btnDate = mainView.findViewById(R.id.btn_date);
+        cbOnTime = mainView.findViewById(R.id.cb_ontime);
+        txtTime = mainView.findViewById(R.id.txt_time);
+        seekTime = mainView.findViewById(R.id.seek_time);
+        cbDaylight = mainView.findViewById(R.id.cb_daylight);
+        daylightPanel = mainView.findViewById(R.id.daylight_panel);
+        txtSun = mainView.findViewById(R.id.txt_sun);
+        txtShadow = mainView.findViewById(R.id.txt_shadow);
+        txtDaylightStatus = mainView.findViewById(R.id.txt_daylight_status);
         cbEnable = mainView.findViewById(R.id.cb_enable);
+        txtPeriod = mainView.findViewById(R.id.txt_period);
+        spScenario = mainView.findViewById(R.id.sp_scenario);
         cbCells = mainView.findViewById(R.id.cb_cells);
         cbWind = mainView.findViewById(R.id.cb_wind);
-        spScenario = mainView.findViewById(R.id.sp_scenario);
+        cbSimulation = mainView.findViewById(R.id.cb_simulation);
+        simulationControls = mainView.findViewById(R.id.simulation_controls);
+        txtSpeed = mainView.findViewById(R.id.txt_speed);
+        rewindButton = mainView.findViewById(R.id.btn_rewind);
         playButton = mainView.findViewById(R.id.btn_play);
+        forwardButton = mainView.findViewById(R.id.btn_forward);
+        txtPlayTime = mainView.findViewById(R.id.txt_play_time);
         speedRow = mainView.findViewById(R.id.speed_row);
-        seekTemp = mainView.findViewById(R.id.seek_temp);
-        seekWind = mainView.findViewById(R.id.seek_wind);
-        seekWindDir = mainView.findViewById(R.id.seek_wind_dir);
-        seekVis = mainView.findViewById(R.id.seek_vis);
-        seekPrecip = mainView.findViewById(R.id.seek_precip);
-        seekCloud = mainView.findViewById(R.id.seek_cloud);
-        txtTemp = mainView.findViewById(R.id.txt_temp);
-        txtWind = mainView.findViewById(R.id.txt_wind);
-        txtWindDir = mainView.findViewById(R.id.txt_wind_dir);
-        txtVis = mainView.findViewById(R.id.txt_vis);
-        txtPrecip = mainView.findViewById(R.id.txt_precip);
-        txtCloud = mainView.findViewById(R.id.txt_cloud);
         txtObs = mainView.findViewById(R.id.txt_obs);
         txtMetar = mainView.findViewById(R.id.txt_metar);
         txtStatus = mainView.findViewById(R.id.txt_status);
 
         String[] labels = new String[] {
+                context.getString(R.string.scenario_loaded),
                 context.getString(R.string.scenario_clear),
                 context.getString(R.string.scenario_cloudy),
                 context.getString(R.string.scenario_rain),
@@ -96,32 +116,121 @@ public class WeatherSimDropDown extends DropDownReceiver
                 context.getString(R.string.scenario_storm),
                 context.getString(R.string.scenario_custom)
         };
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                context, android.R.layout.simple_spinner_item, labels);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(
+                context, android.R.layout.simple_spinner_item, labels) {
+            @Override
+            public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                tintSpinnerText(view);
+                return view;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, android.view.ViewGroup parent) {
+                View view = super.getDropDownView(position, convertView, parent);
+                if (view instanceof TextView) {
+                    ((TextView) view).setTextColor(Color.BLACK);
+                }
+                return view;
+            }
+        };
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spScenario.setAdapter(adapter);
 
         buildSpeeds();
         bind();
         engine.setListener(this);
+        daylight.setListener(this);
         loadIntoUi();
     }
 
     @Override
-    public void onUpdate(WeatherSample sample, String metar, String status, boolean playing) {
-        if (txtObs != null && sample != null) {
-            txtObs.setText(WeatherEngine.formatObs(pluginContext, sample));
+    public void onDaylight(boolean enabled, String sunText, String durationText, String status) {
+        if (daylightPanel != null) {
+            daylightPanel.setVisibility(enabled ? View.VISIBLE : View.GONE);
         }
-        if (txtMetar != null && metar != null) {
-            txtMetar.setText(metar);
+        if (txtSun != null && sunText != null) {
+            txtSun.setText(sunText);
+        }
+        if (txtShadow != null && durationText != null) {
+            txtShadow.setText(durationText);
+        }
+        if (txtDaylightStatus != null && status != null) {
+            txtDaylightStatus.setText(status);
+        }
+    }
+
+    @Override
+    public void onUpdate(WeatherSample sample, String metar, String status, String period,
+                         boolean playing, long timeMillis) {
+        if (txtObs != null) {
+            if (sample != null) {
+                txtObs.setText(WeatherEngine.formatObs(pluginContext, sample));
+            } else {
+                txtObs.setText(status != null ? status : "");
+            }
+        }
+        if (txtMetar != null) {
+            txtMetar.setText(metar != null ? metar : "");
         }
         if (txtStatus != null && status != null) {
             txtStatus.setText(status);
         }
+        if (txtPeriod != null && period != null) {
+            txtPeriod.setText(period);
+        }
         showPlayState(playing);
+        showClock(timeMillis);
     }
 
     private void bind() {
+        btnGeopoint.setOnClickListener(v -> centerOnWeatherPoint());
+        btnDate.setOnClickListener(v -> showDatePicker());
+        cbOnTime.setOnCheckedChangeListener((button, checked) -> {
+            if (loading) {
+                return;
+            }
+            if (checked) {
+                leaveManualTime();
+                loading = true;
+                cbSimulation.setChecked(false);
+                loading = false;
+                engine.setSimulation(false);
+            }
+            engine.setOnTime(checked);
+            if (checked) {
+                showClock(engine.simTimeMillis());
+            }
+        });
+        seekTime.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (!loading && fromUser) {
+                    leaveOnTime();
+                }
+                updateTimeLabel();
+                if (!loading && fromUser) {
+                    applyDateTime(currentYear(), currentMonth(), currentDay(),
+                            WeatherPrefs.minutesOf(progress));
+                }
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                if (!loading) {
+                    leaveOnTime();
+                    applyDateTime(currentYear(), currentMonth(), currentDay(),
+                            WeatherPrefs.minutesOf(seekBar.getProgress()));
+                }
+            }
+        });
+        cbDaylight.setOnCheckedChangeListener((button, checked) -> {
+            if (!loading) {
+                daylight.setEnabled(checked);
+            }
+        });
         cbEnable.setOnCheckedChangeListener((button, checked) -> {
             if (!loading) {
                 engine.setEnabled(checked);
@@ -137,46 +246,73 @@ public class WeatherSimDropDown extends DropDownReceiver
                 engine.setOverlay(cbCells.isChecked(), cbWind.isChecked());
             }
         });
-        playButton.setOnClickListener(v -> engine.setPlaying(!engine.isPlaying()));
+        cbSimulation.setOnCheckedChangeListener((button, checked) -> {
+            if (!loading) {
+                if (checked) {
+                    leaveOnTime();
+                }
+                engine.setSimulation(checked);
+                paintSimulationControls();
+                if (checked) {
+                    if (!cbEnable.isChecked()) {
+                        loading = true;
+                        cbEnable.setChecked(true);
+                        loading = false;
+                        engine.setEnabled(true);
+                    }
+                    if (!cbDaylight.isChecked()) {
+                        loading = true;
+                        cbDaylight.setChecked(true);
+                        loading = false;
+                        daylight.setEnabled(true);
+                    }
+                    applyDateTime(currentYear(), currentMonth(), currentDay(),
+                            WeatherPrefs.minutesOf(seekTime.getProgress()));
+                }
+            }
+        });
+        playButton.setOnClickListener(v -> {
+            boolean next = !engine.isPlaying();
+            if (next) {
+                leaveOnTime();
+            }
+            if (next && !engine.isSimulation()) {
+                loading = true;
+                cbSimulation.setChecked(true);
+                loading = false;
+                engine.setSimulation(true);
+            }
+            engine.setPlaying(next);
+        });
+        rewindButton.setOnClickListener(v -> {
+            leaveOnTime();
+            engine.skipMinutes(-WeatherEngine.SKIP_MINUTES);
+        });
+        forwardButton.setOnClickListener(v -> {
+            leaveOnTime();
+            engine.skipMinutes(WeatherEngine.SKIP_MINUTES);
+        });
         spScenario.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (loading || position < 0 || position >= SCENARIOS.length) {
+                if (loading) {
                     return;
                 }
-                WeatherModel.Scenario scenario = SCENARIOS[position];
-                if (scenario == engine.params().scenario) {
+                tintSpinnerText(view);
+                if (position <= 0) {
+                    engine.setLoadedData(true);
                     return;
                 }
-                engine.applyScenario(scenario);
-                loadSliders(engine.params());
+                int scenarioIndex = position - 1;
+                if (scenarioIndex >= 0 && scenarioIndex < SCENARIOS.length) {
+                    engine.applyScenario(SCENARIOS[scenarioIndex]);
+                }
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-        SeekBar.OnSeekBarChangeListener slider = new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                updateSliderLabels();
-                if (!loading && fromUser) {
-                    engine.applyCustom(readCustom());
-                    loading = true;
-                    spScenario.setSelection(SCENARIOS.length - 1);
-                    loading = false;
-                }
-            }
-
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        };
-        seekTemp.setOnSeekBarChangeListener(slider);
-        seekWind.setOnSeekBarChangeListener(slider);
-        seekWindDir.setOnSeekBarChangeListener(slider);
-        seekVis.setOnSeekBarChangeListener(slider);
-        seekPrecip.setOnSeekBarChangeListener(slider);
-        seekCloud.setOnSeekBarChangeListener(slider);
     }
 
     private void buildSpeeds() {
@@ -203,64 +339,243 @@ public class WeatherSimDropDown extends DropDownReceiver
 
     private void paintSpeeds() {
         int current = engine.speed();
+        boolean active = simulationControlsEnabled();
         for (int i = 0; i < speedRow.getChildCount(); i++) {
             View child = speedRow.getChildAt(i);
             boolean selected = Integer.valueOf(current).equals(child.getTag());
-            child.setAlpha(selected ? 1f : 0.55f);
+            child.setEnabled(active);
+            child.setAlpha(active && !selected ? 0.55f : 1f);
         }
+    }
+
+    private boolean simulationControlsEnabled() {
+        return engine.isSimulation() && !engine.isOnTime();
+    }
+
+    private void paintSimulationControls() {
+        boolean active = simulationControlsEnabled();
+        float alpha = active ? 1f : 0.35f;
+        if (simulationControls != null) {
+            simulationControls.setAlpha(alpha);
+        }
+        setControlEnabled(rewindButton, active, 1f);
+        setControlEnabled(playButton, active, 1f);
+        setControlEnabled(forwardButton, active, 1f);
+        paintSpeeds();
+    }
+
+    private static void setControlEnabled(View view, boolean enabled, float alpha) {
+        if (view == null) {
+            return;
+        }
+        view.setEnabled(enabled);
+        view.setAlpha(alpha);
     }
 
     private void loadIntoUi() {
         loading = true;
+        btnDate.setText(formatDate(engine.weekYear(), engine.weekMonth(), engine.weekDay()));
+        seekTime.setProgress(WeatherPrefs.progressOf(daylight.minutes()));
+        updateTimeLabel();
+        cbDaylight.setChecked(daylight.isEnabled());
+        daylightPanel.setVisibility(daylight.isEnabled() ? View.VISIBLE : View.GONE);
         cbEnable.setChecked(engine.isEnabled());
         cbCells.setChecked(engine.showCells());
         cbWind.setChecked(engine.showWind());
-        WeatherModel.Params params = engine.params();
-        spScenario.setSelection(indexOf(params.scenario));
-        loadSliders(params);
-        paintSpeeds();
+        cbOnTime.setChecked(engine.isOnTime());
+        cbSimulation.setChecked(engine.isSimulation() && !engine.isOnTime());
+        spScenario.setSelection(scenarioIndex());
+        paintSimulationControls();
         showPlayState(engine.isPlaying());
+        showClock(engine.simTimeMillis());
         loading = false;
     }
 
-    private void loadSliders(WeatherModel.Params params) {
-        boolean was = loading;
+    private int scenarioIndex() {
+        if (engine.isLoadedData()) {
+            return 0;
+        }
+        WeatherModel.Scenario scenario = engine.params().scenario;
+        for (int i = 0; i < SCENARIOS.length; i++) {
+            if (SCENARIOS[i] == scenario) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    private void leaveOnTime() {
+        if (!engine.isOnTime()) {
+            return;
+        }
         loading = true;
-        seekTemp.setProgress((int) Math.round(params.tempC + 20.0));
-        seekWind.setProgress((int) Math.round(params.windSpeedMs));
-        seekWindDir.setProgress((int) Math.round(params.windDirDeg));
-        seekVis.setProgress((int) Math.round(params.visibilityKm * 10.0));
-        seekPrecip.setProgress((int) Math.round(params.precipMmH));
-        seekCloud.setProgress((int) Math.round(params.cloudCover * 100.0));
-        updateSliderLabels();
-        loading = was;
+        cbOnTime.setChecked(false);
+        loading = false;
+        engine.setOnTime(false);
     }
 
-    private WeatherModel.Params readCustom() {
-        WeatherModel.Params params = engine.params();
-        params.scenario = WeatherModel.Scenario.CUSTOM;
-        params.tempC = seekTemp.getProgress() - 20.0;
-        params.windSpeedMs = seekWind.getProgress();
-        params.windDirDeg = seekWindDir.getProgress();
-        params.visibilityKm = Math.max(0.1, seekVis.getProgress() / 10.0);
-        params.precipMmH = seekPrecip.getProgress();
-        params.cloudCover = seekCloud.getProgress() / 100.0;
-        return params;
+    private void leaveManualTime() {
+        if (!cbEnable.isChecked()) {
+            loading = true;
+            cbEnable.setChecked(true);
+            loading = false;
+            engine.setEnabled(true);
+        }
+        if (!cbDaylight.isChecked()) {
+            loading = true;
+            cbDaylight.setChecked(true);
+            loading = false;
+            daylight.setEnabled(true);
+        }
     }
 
-    private void updateSliderLabels() {
-        txtTemp.setText(pluginContext.getString(R.string.temp_label)
-                + String.format(Locale.US, "  %.0f°C", seekTemp.getProgress() - 20.0));
-        txtWind.setText(pluginContext.getString(R.string.wind_label)
-                + String.format(Locale.US, "  %d m/s", seekWind.getProgress()));
-        txtWindDir.setText(pluginContext.getString(R.string.wind_dir_label)
-                + String.format(Locale.US, "  %03d°", seekWindDir.getProgress()));
-        txtVis.setText(pluginContext.getString(R.string.vis_label)
-                + String.format(Locale.US, "  %.1f km", Math.max(0.1, seekVis.getProgress() / 10.0)));
-        txtPrecip.setText(pluginContext.getString(R.string.precip_label)
-                + String.format(Locale.US, "  %d mm/h", seekPrecip.getProgress()));
-        txtCloud.setText(pluginContext.getString(R.string.cloud_label)
-                + String.format(Locale.US, "  %d%%", seekCloud.getProgress()));
+    private void showDatePicker() {
+        leaveOnTime();
+        DatePickerDialog dialog = new DatePickerDialog(
+                getMapView().getContext(),
+                (view, year, month, day) -> {
+                    engine.setDate(year, month, day);
+                    applyDateTime(year, month, day, WeatherPrefs.minutesOf(seekTime.getProgress()));
+                    btnDate.setText(formatDate(year, month, day));
+                },
+                engine.weekYear(),
+                engine.weekMonth(),
+                engine.weekDay());
+        dialog.show();
+    }
+
+    private void applyDateTime(int year, int month, int day, int minutes) {
+        engine.setClock(year, month, day, minutes);
+        updateTimeLabel();
+        if (engine.isSimulation() && !daylight.isEnabled()) {
+            loading = true;
+            cbDaylight.setChecked(true);
+            loading = false;
+            daylight.setEnabled(true);
+        }
+    }
+
+    private int currentYear() {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(engine.simTimeMillis());
+        return cal.get(Calendar.YEAR);
+    }
+
+    private int currentMonth() {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(engine.simTimeMillis());
+        return cal.get(Calendar.MONTH);
+    }
+
+    private int currentDay() {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(engine.simTimeMillis());
+        return cal.get(Calendar.DAY_OF_MONTH);
+    }
+
+    private void updateTimeLabel() {
+        int minutes;
+        if (engine.isOnTime()) {
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(engine.simTimeMillis());
+            minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+        } else {
+            minutes = WeatherPrefs.minutesOf(seekTime.getProgress());
+        }
+        String clock = String.format(Locale.US, "%02d:%02d", minutes / 60, minutes % 60);
+        txtTime.setText(pluginContext.getString(R.string.time_value_fmt, clock));
+    }
+
+    private void selectForecastDay(long dayMillis) {
+        Calendar target = Calendar.getInstance();
+        target.setTimeInMillis(dayMillis);
+        int year = target.get(Calendar.YEAR);
+        int month = target.get(Calendar.MONTH);
+        int day = target.get(Calendar.DAY_OF_MONTH);
+        if (year == currentYear() && month == currentMonth() && day == currentDay()) {
+            return;
+        }
+        Calendar start = Calendar.getInstance();
+        start.clear();
+        start.set(engine.weekYear(), engine.weekMonth(), engine.weekDay());
+        Calendar end = (Calendar) start.clone();
+        end.add(Calendar.DAY_OF_MONTH, 7);
+        if (dayMillis < start.getTimeInMillis() || dayMillis >= end.getTimeInMillis()) {
+            return;
+        }
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(engine.simTimeMillis());
+        int minutes = WeatherPrefs.snapMinutes(now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE));
+        leaveOnTime();
+        applyDateTime(year, month, day, minutes);
+    }
+
+    private void centerOnWeatherPoint() {
+        double lat;
+        double lon;
+        WeeklyForecast forecast = engine.forecast();
+        if (forecast != null) {
+            lat = forecast.lat;
+            lon = forecast.lon;
+        } else if (engine.hasWeatherPoint()) {
+            lat = engine.weatherLat();
+            lon = engine.weatherLon();
+        } else {
+            return;
+        }
+        getMapView().getMapController().panTo(new GeoPoint(lat, lon), true);
+    }
+
+    private void showClock(long timeMillis) {
+        weeklyForecast.show(engine.forecast(), engine.isForecastFailed(), timeMillis);
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(timeMillis);
+        int minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+        String clock = String.format(Locale.US, "%02d:%02d",
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
+        if (txtPlayTime != null) {
+            txtPlayTime.setText(clock);
+        }
+        if (!loading && seekTime != null) {
+            int progress = WeatherPrefs.progressOf(minutes);
+            if (seekTime.getProgress() != progress) {
+                loading = true;
+                seekTime.setProgress(progress);
+                loading = false;
+            }
+            updateTimeLabel();
+        }
+        if (!loading && btnDate != null) {
+            if (engine.isOnTime()) {
+                btnDate.setText(formatDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH),
+                        cal.get(Calendar.DAY_OF_MONTH)));
+            } else {
+                btnDate.setText(formatDate(engine.weekYear(), engine.weekMonth(), engine.weekDay()));
+            }
+        }
+        if (!loading && cbOnTime != null && cbOnTime.isChecked() != engine.isOnTime()) {
+            loading = true;
+            cbOnTime.setChecked(engine.isOnTime());
+            loading = false;
+        }
+        if (!loading && cbSimulation != null
+                && cbSimulation.isChecked() != (engine.isSimulation() && !engine.isOnTime())) {
+            loading = true;
+            cbSimulation.setChecked(engine.isSimulation() && !engine.isOnTime());
+            loading = false;
+        }
+        paintSimulationControls();
+    }
+
+    private static String formatDate(int year, int month, int day) {
+        return String.format(Locale.US, "%04d/%02d/%02d", year, month + 1, day);
+    }
+
+    private static void tintSpinnerText(View view) {
+        if (view instanceof TextView) {
+            ((TextView) view).setTextColor(Color.WHITE);
+            view.setBackgroundColor(Color.TRANSPARENT);
+        }
     }
 
     private void showPlayState(boolean playing) {
@@ -270,15 +585,6 @@ public class WeatherSimDropDown extends DropDownReceiver
         playButton.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         playButton.setContentDescription(pluginContext.getString(
                 playing ? R.string.pause : R.string.play));
-    }
-
-    private static int indexOf(WeatherModel.Scenario scenario) {
-        for (int i = 0; i < SCENARIOS.length; i++) {
-            if (SCENARIOS[i] == scenario) {
-                return i;
-            }
-        }
-        return 0;
     }
 
     @Override
