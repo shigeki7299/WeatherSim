@@ -1,0 +1,40 @@
+# Security & Credentials
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.pk8
+*.x509.pem
+.env
+.env.*
+local.properties
+secrets.json
+credentials.json
+
+# IDE / Editor files
+.idea/workspace.xml
+.idea/caches/
+.idea/shelf/
+.idea/navTree.xml
+.idea/libraries/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# Build outputs & artifacts
+build/
+.gradle/
+bin/
+out/
+gen/
+*.apk
+*.aar
+*.jar
+*.class
+
+# OS temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
